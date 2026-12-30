@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tinten-Tanks</title>
+<meta name="claude:search" content="Tinten-Tanks ist ein 3D-Panzerspiel auf Karopapier für Handy und PC: kleine Blechpanzer, Kugeln prallen von Büchern und Bleistiften ab, Minen sprengen Radiergummis. 100 Missionen, neun Gegnertypen, drei Schwierigkeitsstufen, allein oder im Koop mit bis zu 4 Spielern, dazu ein VS-Duell mit wählbarem Panzer und Level. Arcade-Geschicklichkeitsspiel mit Touch-, Maus- und Controller-Steuerung, im Geist klassischer Konsolen-Panzerspiele von oben.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light;--ink:#1c2340;--paper:#f4f3ea;--line:#bcd0e4;--desk:#1d4a50;--yel:#f7c531;--blue:#1f5be0;--red:#d63a2f;--pink:#ff4b9b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--desk);color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+h1,h2,.hand{font-family:"Caveat Brush","Comic Sans MS",cursive;font-weight:400;line-height:1;margin:0}
+p{margin:.4em 0}button{font:inherit;color:inherit}[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+body:not(.touch)[data-s=play] #c{cursor:none}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.b{display:block;width:100%;min-height:48px;padding:8px 16px;border:0;border-radius:12px;background:var(--paper);color:var(--ink);font-size:17px;font-weight:800;box-shadow:0 4px 0 #0003;transition:transform .12s,box-shadow .12s;cursor:pointer;text-align:center}
+.b:active{transform:translateY(3px) scale(.98);box-shadow:0 1px 0 #0003}.b:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.b.p{background:var(--yel);font-family:"Caveat Brush",cursive;font-weight:400;font-size:29px;line-height:1.05;min-height:64px}.b small{display:block;font:700 14px/1.3 Nunito,sans-serif}
+.pad .scr :focus{outline:4px solid #ff6a2b;outline-offset:3px;box-shadow:0 0 0 3px #fff}.pad #mineb{display:none}.pad,.pad #c{cursor:none}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:48px;border:2px solid #0000;border-radius:10px;background:#1c234014;font-weight:800;cursor:pointer;padding:4px 6px}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.scr{position:fixed;inset:0;display:none;overflow-y:auto;touch-action:pan-y;padding:calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+.scr.on{display:block;animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.chip{display:inline-flex;align-items:center;gap:4px;font-weight:800;white-space:nowrap}.chip img{width:50px;height:38px;object-fit:contain}.row{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center}
+</style>
+</head>
+<body data-s="menu">
+<canvas id="c" aria-label="Spielfeld"></canvas><div id="safe"></div>
+<p id="nogl" hidden style="position:fixed;inset:40% 20px auto;color:#fff;text-align:center">Dein Browser kann hier keine 3D-Grafik (WebGL) anzeigen.</p>
+
+<style>
+#menu{color:#fff;background:linear-gradient(90deg,#173d43 0,#173d43f2 min(40vw,390px),#173d4300 min(58vw,560px))}
+#menu.on{display:flex;pointer-events:none}#menu .in{pointer-events:auto;width:min(44vw,400px);margin:auto 0;display:grid;gap:9px}
+#menu h1{font-size:clamp(44px,13.5vh,76px);color:var(--yel);transform:rotate(-2deg);transform-origin:0 100%}#menu p{margin:0;font-size:14px;color:#dbe9e6}
+#menu .seg button{background:#ffffff1f}#menu .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.g2{display:flex;flex-wrap:wrap;gap:9px}.g2 .b{flex:1 1 30%;padding:8px 4px;width:auto;background:#ffffff1f;color:#fff;font-size:16px}
+@media(orientation:portrait){#menu{background:linear-gradient(0deg,#173d43 52%,#173d4300 68%)}#menu .in{width:100%;margin:auto 0 0}#menu h1{font-size:60px}}
+</style>
+<section class="scr" id="menu"><div class="in">
+  <h1>Tinten-Tanks</h1>
+  <button class="b p" id="go">Spielen</button>
+  <div class="seg" id="diff"><button data-d="leicht">Leicht</button><button data-d="normal">Normal</button><button data-d="schwer">Schwer</button></div>
+  <p id="difft"></p>
+  <div class="g2"><button class="b" id="new">Neues Spiel</button><button class="b" data-open="vs">VS-Duell</button><button class="b" data-open="coop">Koop 2–4</button><button class="b" data-open="missions">Missionen</button><button class="b" data-open="foes">Gegner</button><button class="b" data-open="pads">Controller</button><button class="b" data-open="settings">Einstellungen</button><button class="b" id="full">Vollbild</button></div>
+  <p id="best"></p>
+</div></section>
+
+<style>
+.sheet{background:#173d43e6}.sheet .pg{max-width:860px;margin:0 auto;background:var(--paper);border-radius:14px;padding:16px 20px 20px;box-shadow:0 10px 0 #0003}
+.hd{display:flex;align-items:center;gap:14px;margin-bottom:10px}.hd h2{font-size:38px;flex:1}.hd .b{width:auto;background:var(--ink);color:#fff;box-shadow:none}
+#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px}#mlist button{height:50px;border:0;border-radius:9px;background:#dfe9f2;font:400 24px "Caveat Brush",cursive;cursor:pointer}#mlist .ten{background:var(--yel)}#mlist button:disabled{opacity:.32;cursor:default}
+#flist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:4px 22px}#flist li{display:flex;gap:12px;align-items:center;border-top:1.5px solid var(--line);padding:8px 0}#flist img{width:104px;height:80px;object-fit:contain;flex:none}#flist b{font:400 25px/1 "Caveat Brush",cursive}#flist p{margin:2px 0;font-size:15px;line-height:1.3}#flist .st{color:#4a5680;font-size:14px}#flist .dim img{filter:brightness(0);opacity:.35}
+.opt{border-top:1.5px solid var(--line);padding:11px 0}.opt>b{display:block;margin-bottom:6px}.opt p{font-size:14.5px;margin:6px 0 0}
+label.sw{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1.5px solid var(--line);cursor:pointer}label.sw span{flex:1}label.sw small{display:block;font-size:14px}label.sw input[type=checkbox]{appearance:none;width:54px;height:30px;border-radius:15px;background:#b9c2d4;position:relative;margin:0;flex:none;transition:background .15s}label.sw input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}label.sw input:checked{background:var(--blue)}label.sw input:checked::after{left:27px}
+input[type=range]{width:min(50%,300px);height:40px;accent-color:var(--blue);touch-action:none}.c1{color:var(--blue)}.c2{color:#c9186b}
+</style>
+<section class="scr sheet" id="missions"><div class="pg"><div class="hd"><h2>Missionen</h2><button class="b" data-open="menu">Zurück</button></div><p id="mhint"></p><div id="mlist"></div></div></section>
+<section class="scr sheet" id="foes"><div class="pg"><div class="hd"><h2>Gegnerkunde</h2><button class="b" data-open="menu">Zurück</button></div><ul id="flist"></ul></div></section>
+<style>
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.slot{border-radius:12px;background:#fff;border-top:8px solid var(--c);padding:8px 10px 10px;text-align:center}.slot.out{background:#ffffff70}.sh{display:flex;align-items:center;gap:8px;min-height:40px}.sh b{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;line-height:28px;flex:none}.sh span{flex:1;text-align:left;font-weight:800}
+.tg{width:44px;height:40px;border:0;border-radius:9px;background:#1c234014;font-size:24px;line-height:1;cursor:pointer;margin-right:-4px}.slot img{width:100%;max-width:124px;height:78px;object-fit:contain}.pick{display:flex;align-items:center;justify-content:center}.pick button{flex:none;width:36px;height:64px;border:0;border-radius:9px;background:#1c234014;font-size:28px;line-height:1;cursor:pointer}.slot .tn{font:400 25px/1 "Caveat Brush",cursive;margin:2px 0}.slot .ts{font-size:14px;line-height:1.25;margin:2px 0 6px;min-height:2.5em}
+.slot dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0 0 9px;font-size:13px;align-items:center;text-align:left}.slot dd{margin:0;height:7px;border-radius:4px;background:#1c23401a}.slot dd i{display:block;height:7px;border-radius:4px;background:var(--c)}.slot select{width:100%;height:46px;font:700 16px Nunito,sans-serif;border:2px solid #1c234033;border-radius:9px;background:#fff;color:var(--ink);padding:0 4px;text-overflow:ellipsis}
+.hint.bad{color:#8c1f17}.hint{font-size:15px}.hint:empty{display:none}.hint.no{animation:no .3s}@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 20px}.seg button:disabled{opacity:.35}#levels{display:flex;gap:9px;overflow-x:auto;touch-action:pan-x pan-y;padding:4px 4px 10px}#levels button{flex:none;width:124px;border:3px solid #0000;border-radius:10px;background:#fff;font-weight:800;font-size:14px;padding:5px;cursor:pointer}#levels button[aria-pressed=true]{border-color:var(--blue)}#levels img,#levels .q{display:block;width:100%;height:68px;border-radius:5px;margin-bottom:3px}#levels .q{background:var(--yel);font:400 52px/68px "Caveat Brush",cursive}
+.hd .p{background:var(--yel);color:var(--ink);min-height:48px;font-size:26px;padding:6px 26px}#vs .hd,#coop .hd{position:sticky;top:-13px;background:var(--paper);z-index:2;padding:8px 0;margin-top:-8px}.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.acts .b{flex:1 1 180px;width:auto}.acts .b:not(.p){background:#dfe9f2}
+@media(max-width:700px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.hd h2{font-size:32px}}
+</style>
+<section class="scr sheet" id="coop"><div class="pg"><div class="hd"><h2>Koop</h2><button class="b" data-open="menu">Zurück</button></div><div class="slots" id="coopslots"></div><p class="hint" id="coophint"></p><p>Ihr teilt euch die Leben. Solange einer steht, ist die Mission zu retten. Eure Kugeln treffen auch euch gegenseitig. Ab drei Spielern kommen mehr Gegner.</p><div class="acts"><button class="b p" id="coopgo">Starten</button><button class="b" id="cooplv">Mission wählen</button><button class="b" id="coopnew">Neues Spiel</button></div></div></section>
+<section class="scr sheet" id="vs"><div class="pg"><div class="hd"><h2>VS-Duell</h2><button class="b p" id="vsgo">Los!</button><button class="b" data-open="menu">Zurück</button></div><div class="slots" id="vsslots"></div><p class="hint" id="vshint"></p>
+  <div class="opt"><b>Level</b><div id="levels"></div></div>
+  <div class="two"><div class="opt"><b>Modus</b><div class="seg" data-vs="teams"><button data-v="0">Jeder gegen jeden</button><button data-v="1" id="teamsb">2 gegen 2</button></div><p id="teamt"></p></div><div class="opt"><b>Siege bis zum Gewinn</b><div class="seg" data-vs="goal"><button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div><div class="opt"><b>Computerstärke</b><div class="seg" data-vs="vdiff"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="schwer">Schwer</button></div></div></div>
+</div></section>
+<style>
+#cbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px}.pc{background:#fff;border-radius:12px;padding:12px 14px}.pch{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pch b{width:30px;height:30px;line-height:30px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;flex:none}.pch span{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc select{width:100%;height:48px;font:700 16px Nunito,sans-serif;border:2px solid #1c234033;border-radius:9px;background:#fff;color:var(--ink);padding:0 8px}.pc p{font-size:14.5px}.pc .acts .b{flex:1 1 130px;font-size:15px;padding:8px 6px}
+.live{display:flex;gap:10px;margin-top:10px;align-items:flex-start}.sd{flex:none;width:58px;height:58px;border-radius:50%;background:#1c234014;display:grid;place-items:center}.sd i{width:24px;height:24px;border-radius:50%;background:var(--blue)}.sd.no{display:none}.li{display:flex;flex-wrap:wrap;gap:6px;flex:1}.li em{font-style:normal;font-size:14px;line-height:1.2;padding:5px 9px;border-radius:8px;background:#1c234014}.li small{display:block;font-size:13px;opacity:.75}.li .lit{background:var(--yel)}.none{grid-column:1/-1;font-size:18px;padding:20px 0}
+#wiz{position:fixed;inset:0;background:#173d43f2;display:grid;place-items:center;padding:16px;z-index:5}#wiz>div{width:min(520px,100%);background:var(--paper);border-radius:14px;padding:20px 24px;text-align:center}#wizt{font-size:40px;margin:8px 0}#wizs{min-height:1.5em}.bar{height:10px;border-radius:5px;background:#1c23401a;margin:10px 0 14px}.bar i{display:block;height:10px;border-radius:5px;background:var(--blue)}
+</style>
+<section class="scr sheet" id="pads"><div class="pg"><div class="hd"><h2>Controller</h2><button class="b" data-open="menu">Zurück</button></div><p id="cmsg" class="hint" aria-live="polite"></p><div id="cbox"></div><p>Drück die Tasten, dann leuchten die Felder. Passt etwas nicht, wähle oben den Typ oder belege die Tasten selbst. Damit du hier nichts aus Versehen auslöst, wirken Bestätigen und Zurück auf dieser Seite erst, wenn du sie kurz hältst.</p></div>
+  <div id="wiz" hidden><div><p id="wizn"></p><h2 id="wizt"></h2><p id="wizs"></p><div class="bar"><i id="wizb"></i></div><div class="duo"><button class="b" id="wizskip">Überspringen</button><button class="b" id="wizstop">Abbrechen</button></div></div></div></section>
+<section class="scr sheet" id="settings"><div class="pg"><div class="hd"><h2>Einstellungen</h2><button class="b" data-open="menu">Zurück</button></div>
+  <div class="opt"><b>Schießen per Touch</b><div class="seg" data-set="fire"><button data-v="release">Loslassen</button><button data-v="tap">Antippen</button><button data-v="auto">Dauerfeuer</button></div><p id="firet"></p></div>
+  <div class="opt"><b>Ziellinie</b><div class="seg" data-set="line"><button data-v="0">Aus</button><button data-v="1">Bis zur Wand</button><button data-v="2">Mit Abpraller</button></div></div>
+  <label class="sw"><span>Musik</span><input type="range" id="s-mus" min="0" max="100"></label>
+  <label class="sw"><span>Effekte</span><input type="range" id="s-sfx" min="0" max="100"></label>
+  <label class="sw"><span>Vibration</span><input type="checkbox" id="s-vib"></label>
+  <label class="sw"><span>Linkshänder<small>Fahren rechts, Zielen links</small></span><input type="checkbox" id="s-left"></label>
+  <label class="sw"><span>Sparsame Grafik<small>Ohne Schatten, schont den Akku</small></span><input type="checkbox" id="s-low"></label>
+  <label class="sw"><span>Alle Missionen freischalten<small>Zum Testen</small></span><input type="checkbox" id="s-all"></label>
+</div></section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:none;color:#fff}body[data-s=play] #hud,body[data-s=card] #hud,body[data-s=pause] #hud{display:block}
+#top{position:absolute;top:env(safe-area-inset-top);left:calc(14px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));height:46px;display:flex;align-items:center;gap:18px;font:400 28px/1 "Caveat Brush",cursive}
+#top span{display:flex;align-items:center}#top img{width:48px;height:37px;object-fit:contain}#hm{flex:1;justify-content:center;color:var(--yel)}#hb{gap:5px}#hb i{width:8px;height:17px;border-radius:5px 5px 2px 2px;background:#fff;transition:opacity .15s}#hb .off{opacity:.22}
+#pauseb{pointer-events:auto;width:48px;height:46px;border:0;background:none;display:grid;place-items:center;cursor:pointer}#pauseb i{width:18px;height:20px;border:solid #fff;border-width:0 6px}
+.stick{position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;border:3px solid #ffffffb0;background:#1c234030;opacity:0;transition:opacity .12s}.stick.on{opacity:1}.stick i{position:absolute;left:33px;top:33px;width:52px;height:52px;border-radius:50%;background:#fff;opacity:.9}#stR i{background:var(--yel)}#stR.weak i{background:#aab}
+#mineb{display:none;pointer-events:auto;touch-action:none;position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:var(--ink);place-items:center;transition:transform .1s,opacity .15s}.touch:not(.pad) #mineb{display:grid}.lefty #mineb{right:auto;left:calc(20px + env(safe-area-inset-left))}#mineb:active{transform:scale(.9)}#mineb.off{opacity:.4}
+#mineb i{width:34px;height:34px;border-radius:50%;background:var(--yel);border:6px solid #39406a;box-shadow:inset 0 0 0 5px var(--red)}#mineb::after{content:attr(data-n);position:absolute;right:-4px;top:-4px;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--ink);font:800 16px/26px Nunito;text-align:center}
+@media(orientation:portrait){#top{flex-wrap:nowrap;gap:12px;height:56px}#mineb{bottom:calc(34px + env(safe-area-inset-bottom))}}
+.mid{place-items:center;pointer-events:none}.mid.on{display:grid}.mid>.pg{pointer-events:auto;background:var(--paper);border-radius:14px;padding:18px 24px 22px;width:min(420px,100%);box-shadow:0 10px 0 #0003;display:grid;gap:10px;text-align:center}.mid h2{font-size:44px}
+#card{inset:auto 0 auto;top:50%;transform:translateY(-50%) rotate(-1.2deg);width:max-content;max-width:min(600px,calc(100vw - 24px));margin:0 auto;padding:14px 28px 16px;background:var(--paper);border-radius:10px;text-align:center;box-shadow:0 8px 0 #0003;pointer-events:none}#card.on{animation:cin .22s ease-out}@keyframes cin{from{opacity:0}}#card h2{font-size:46px;color:var(--blue)}#card p{max-width:50ch;margin:.5em auto 0}#card .bonus{font:400 30px/1 "Caveat Brush";color:var(--red)}
+#end .pg{width:min(540px,100%)}#endh{font-size:38px}#end p{margin:0}.duo{display:flex;gap:10px}.duo .b{flex:1;width:auto}#pause,#end{background:#173d4399;pointer-events:auto}
+.chip.big{font:400 34px/1 "Caveat Brush",cursive}#hm{gap:20px}#hm .sc.x{opacity:.35}#zones{position:absolute;inset:0}.zone{pointer-events:auto;touch-action:none;position:absolute;width:50%;top:46px;bottom:0}.zone.l{left:0}.zone.r{right:0}.zone.half.lo{top:calc(50% + 23px)}.zone.half.up{bottom:calc(50% - 23px)}.zone .stick{left:-52px;top:-52px;width:104px;height:104px}.zone .stick i{left:27px;top:27px;width:44px;height:44px;background:var(--c)}
+.zf,.zm{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));border-radius:50%;border:4px solid #fff;touch-action:none}.zf{width:70px;height:70px;background:var(--c)}.zf::before{content:"";position:absolute;left:24px;top:16px;width:14px;height:30px;border-radius:9px 9px 3px 3px;background:#fff}.zm{width:54px;height:54px;background:var(--ink);display:grid;place-items:center;margin-bottom:78px}.zm i{width:22px;height:22px;border-radius:50%;background:var(--yel);border:5px solid var(--red)}.zf:active,.zm:active{transform:scale(.9)}.l .zf{left:calc(12px + env(safe-area-inset-left))}.l .zm{left:calc(20px + env(safe-area-inset-left))}.r .zf{right:calc(12px + env(safe-area-inset-right))}.r .zm{right:calc(20px + env(safe-area-inset-right))}
+#mineb[hidden]{display:none!important}
+</style>
+<div id="hud"><div id="top"><span id="hl"></span><span id="hb"></span><span id="hm"></span><span id="he"></span><button id="pauseb" aria-label="Pause"><i></i></button></div><div id="zones"></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div><button id="mineb" aria-label="Mine legen"><i></i></button></div>
+<section class="scr" id="card" aria-live="polite"></section>
+<section class="scr mid" id="pause"><div class="pg"><h2>Pause</h2><p id="pauset"></p><button class="b p" id="resume">Weiter</button><button class="b" id="restart">Neu versuchen (kostet ein Leben)</button><button class="b" data-home>Zum Menü</button></div></section>
+<section class="scr mid" id="end"><div class="pg"><h2 id="endh"></h2><p id="endt"></p><div class="row" id="endk"></div><button class="b p" id="again">Nochmal</button><div class="duo"><button class="b" id="resetup" hidden>Aufstellung ändern</button><button class="b" data-home>Zum Menü</button></div></div></section>
+
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="audio.js"></script>
+<script src="render.js"></script>
+<script src="pads.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
